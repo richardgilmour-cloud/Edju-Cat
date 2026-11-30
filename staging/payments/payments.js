@@ -1,6 +1,6 @@
 const config=window.EDJU_PAYMENTS_TEST;
 const $=id=>document.getElementById(id);
-let products=[],user=null,accessToken=null,preview=null,checkedCode='',pendingPurchase=null;
+let products=[],user=null,accessToken=null,preview=null,checkedCode='',pendingPurchase=null,receiptProof=null;
 const money=amount=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(amount/100);
 const message=(id,text,error=false)=>{const node=$(id);node.textContent=text;node.classList.toggle('error',error);};
 const element=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
@@ -52,6 +52,7 @@ async function loadReceipt(){
  }
  if(location.hash==='#cancelled')message('shop-status','Checkout cancelled. No access has been granted.');
  if(!proof)return;
+ receiptProof=proof;
  $('receipt').hidden=false;$('receipt').scrollIntoView({behavior:'smooth',block:'start'});
  for(let attempt=0;attempt<8;attempt++){
   try{
@@ -59,7 +60,8 @@ async function loadReceipt(){
    if(result.status==='paid'&&result.code&&!result.needsReview){
     $('receipt-heading').textContent='Your test purchase is ready.';
     message('receipt-status',result.product.name+(result.claimed?' · Already claimed.':' · Keep the code below or give it to someone else.'));
-    $('receipt-code').value=result.code;$('claim-code').value=result.code;$('receipt-code-area').hidden=false;return;
+    $('receipt-code').value=result.code;$('claim-code').value=result.code;$('receipt-code-area').hidden=false;
+    showEmailStatus(result.emailStatus);return;
    }
    if(result.status!=='pending'){
     $('receipt-heading').textContent='This purchase needs attention.';
@@ -71,6 +73,24 @@ async function loadReceipt(){
  }
  message('receipt-status','Payment is still pending. Reload this page to check again.');
 }
+function showEmailStatus(status){
+ const labels={accepted:'Your purchase email has been accepted for sending. Check your checkout inbox and spam folder. Resends are limited to one every ten minutes.',
+  not_configured:'Purchase email setup is still in progress. Keep the code shown above.',
+  test_recipient_blocked:'This sandbox only emails hello@edjucat.com and the provider’s test inboxes. Keep the code shown above.',
+  unavailable:'Email is unavailable for this purchase. Keep the code shown above.',
+  pending:'Your purchase email is being processed. Keep the code shown above.',
+  failed:'Your payment is confirmed, but email could not be sent yet. Keep this code and try resending shortly.',
+  manual_review:'Email delivery needs a support check. Keep your code and contact hello@edjucat.com with the order reference.'};
+ message('email-status',labels[status]||'Keep your code safe. Purchase emails go to the checkout email.');
+}
+$('resend-email').addEventListener('click',event=>busy(event.currentTarget,async()=>{
+ if(!receiptProof)return;
+ try{const result=await api('resend',receiptProof);showEmailStatus(result.emailStatus);}catch(error){message('email-status',error.message,true);}
+}));
+$('recovery-form').addEventListener('submit',event=>{event.preventDefault();busy(event.submitter,async()=>{
+ try{const result=await api('recover',{email:$('recovery-email').value.trim()});message('recovery-status',result.message);}
+ catch(error){message('recovery-status',error.message,true);}
+});});
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('receipt-code').value);message('receipt-status','Code copied. Keep it safe until claimed.');}catch{message('receipt-status','Select the code and copy it to keep it safe.');}});
 $('claim-receipt').addEventListener('click',()=>{$('claim-code').value=$('receipt-code').value;});
 $('sign-in-form').addEventListener('submit',event=>{event.preventDefault();busy(event.submitter,async()=>{

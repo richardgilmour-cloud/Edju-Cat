@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
  <title>Edju Cat | Test checkout</title>
- <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./payments.css?v=1">
+ <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./payments.css?v=2">
 </head>
 <body>
  <div class="test-bar">TEST CHECKOUT · No real payments · Use test accounts and test card details only</div>
@@ -16,8 +16,9 @@
   <p class="payment-note">One-off payments. Prepaid passes start when claimed and do not renew automatically. Test prices are in GBP.</p>
   <section id="receipt" class="panel receipt" hidden aria-labelledby="receipt-heading">
    <div class="section-icon" aria-hidden="true">✓</div><p class="eyebrow">Your purchase</p><h2 id="receipt-heading">Checking your payment…</h2>
-   <p id="receipt-status" role="status"></p><div id="receipt-code-area" hidden><label for="receipt-code">Your single-use claim code</label><div class="code-row"><input id="receipt-code" readonly><button id="copy-code" type="button" class="secondary">Copy code</button></div><p>Keep this code safe. The recipient can claim it using their own Edju Cat account; their email can be different from the buyer’s.</p><a href="#redeem" id="claim-receipt" class="button">Claim this purchase</a></div>
+   <p id="receipt-status" role="status"></p><div id="receipt-code-area" hidden><label for="receipt-code">Your single-use claim code</label><div class="code-row"><input id="receipt-code" readonly><button id="copy-code" type="button" class="secondary">Copy code</button></div><p>Keep this code safe. The recipient can claim it using their own Edju Cat account; their email can be different from the buyer’s.</p><div class="receipt-actions"><a href="#redeem" id="claim-receipt" class="button">Claim this purchase</a><button id="resend-email" type="button" class="secondary">Resend purchase email</button></div><p id="email-status" role="status"></p></div>
   </section>
+  <section class="panel recovery" aria-labelledby="recovery-heading"><h2 id="recovery-heading">Need your code again?</h2><p>Enter the email used at checkout. Eligible unclaimed purchases are sent to that same inbox. The recipient can still claim with a different parent-account email.</p><form id="recovery-form"><label for="recovery-email">Checkout email</label><div class="code-row"><input id="recovery-email" type="email" autocomplete="email" required maxlength="254"><button type="submit" class="secondary">Email my code</button></div><p id="recovery-status" class="notice" role="status"></p></form><p class="test-note">Test emails currently go only to hello@edjucat.com or the email provider’s test inboxes. No real payment is taken.</p><p class="support-note">Need help? Email <a href="mailto:hello@edjucat.com">hello@edjucat.com</a> with your order reference. Never send your password or card details.</p></section>
   <section id="redeem" class="redeem-grid" aria-labelledby="redeem-heading">
    <div class="redeem-copy"><p class="eyebrow">For you. Or someone you love.</p><h2 id="redeem-heading">Your code.<br><span>Their discoveries.</span></h2><p>Claim a purchase on the parent account you use in the Edju Cat app. Once claimed, your access belongs to that account.</p><ol><li>Sign into your parent account.</li><li>Check your code and choose any included titles.</li><li>Confirm, then open Edju Cat.</li></ol><p class="test-note">This preview uses dedicated Edju Cat test accounts. Your live app sign-in is separate.</p></div>
    <div class="panel claim-panel">
@@ -32,6 +33,6 @@
   </section>
  </main>
  <footer><a href="/" aria-label="Edju Cat home"><img src="/edju-cat-logo.svg" alt="Edju Cat"></a><p>EDJU CAT LTD · Test checkout preview</p><a href="/privacy-policy">Privacy policy</a></footer>
- <script src="./config.js?v=1"></script><script type="module" src="./payments.js?v=1"></script>
+ <script src="./config.js?v=1"></script><script type="module" src="./payments.js?v=2"></script>
 </body>
 </html>
