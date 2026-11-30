@@ -1,0 +1,1 @@
+window.EDJU_PAYMENTS_TEST = {"supabaseUrl": "https://fahfphnwndpgejsjefov.supabase.co", "endpoint": "https://fahfphnwndpgejsjefov.supabase.co/functions/v1/web-payments-test", "publishableKey": "sb_publishable_tnllGe9-fVVmq1Tqut8pXA_7v8cj_gn"};
