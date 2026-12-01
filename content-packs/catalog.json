@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T23:37:36.544Z",
+  "generatedAt": "2026-12-01T15:57:05.666Z",
   "packs": {
     "ocean-compass-en": {
       "archiveBytes": 742603034,
@@ -42,17 +42,17 @@
       "version": "0.1.10"
     },
     "ancient-egypt-en": {
-      "archiveBytes": 469821731,
-      "downloadUrl": "https://dlc.edjucat.com/modules/ancient-egypt/ancient-egypt-en-v0.1.4.zip",
+      "archiveBytes": 469854003,
+      "downloadUrl": "https://dlc.edjucat.com/modules/ancient-egypt/ancient-egypt-en-v0.1.5.zip",
       "fileCount": 603,
       "language": "en",
-      "md5": "51642af29243ebac73343e5126f51fdb",
+      "md5": "fe7e6ec190ce4e1eff7445c5eac11279",
       "minimumAppVersion": "1.0.26",
       "moduleId": "ancient-egypt",
       "packId": "ancient-egypt-en",
-      "sha256": "12020c93b0ee16c6f2447f63a68b3c08de8ad8d346fa1d0f4ef66d154bf3ed7b",
-      "unpackedBytes": 469586372,
-      "version": "0.1.4"
+      "sha256": "efca40eca967b2400b08b94638c5a88e4f7e76129d5e94c9f9bda27b41c34824",
+      "unpackedBytes": 469618644,
+      "version": "0.1.5"
     }
   }
 }
