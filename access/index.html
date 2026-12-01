@@ -3,36 +3,61 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
- <title>Edju Cat | Access and gifts</title>
- <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./payments.css?v=1">
+ <title>Your purchase | Edju Cat</title>
+ <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./payments.css?v=3">
 </head>
 <body>
- <div class="test-bar">Website purchases are not open yet · Preview our access options</div>
- <header><a href="/" aria-label="Edju Cat home"><img src="/edju-cat-logo.svg" alt="Edju Cat"></a><nav aria-label="Checkout navigation"><a href="#shop">Choose access</a><a href="#redeem">Claim a code</a></nav></header>
+ <header><a href="/" aria-label="Edju Cat home"><img src="/edju-cat-logo.svg" alt="Edju Cat"></a><a class="help-link" href="mailto:hello@edjucat.com">Need help?</a></header>
  <main>
-  <section class="intro" id="shop"><p class="eyebrow">Your next discovery starts here</p><h1>A title to keep.<br><span>Or a universe to explore.</span></h1><p>Choose your access, pay securely and receive a code to claim on your Edju Cat parent account—or give to someone else.</p></section>
-  <p id="shop-status" class="notice" role="status">Loading access options…</p>
-  <section id="products" class="products" aria-label="Choose Edju Cat access"></section>
-  <p class="payment-note">One-off payments. Prepaid passes start when claimed and do not renew automatically. Prices are in GBP. Individual titles support one learner profile; prepaid passes support up to three.</p>
-  <section id="receipt" class="panel receipt" hidden aria-labelledby="receipt-heading">
-   <div class="section-icon" aria-hidden="true">✓</div><p class="eyebrow">Your purchase</p><h2 id="receipt-heading">Checking your payment…</h2>
-   <p id="receipt-status" role="status"></p><div id="receipt-code-area" hidden><label for="receipt-code">Your single-use claim code</label><div class="code-row"><input id="receipt-code" readonly><button id="copy-code" type="button" class="secondary">Copy code</button></div><p>Keep this code safe. The recipient can claim it using their own Edju Cat account; their email can be different from the buyer’s.</p><div class="receipt-actions"><a href="#redeem" id="claim-receipt" class="button">Claim this purchase</a><button id="resend-email" type="button" class="secondary">Resend purchase email</button></div><p id="email-status" role="status"></p></div>
-  </section>
-  <section class="panel recovery" aria-labelledby="recovery-heading"><h2 id="recovery-heading">Need your code again?</h2><p>Enter the email used at checkout. Eligible unclaimed purchases are sent to that same inbox. The recipient can still claim with a different parent-account email.</p><form id="recovery-form"><label for="recovery-email">Checkout email</label><div class="code-row"><input id="recovery-email" type="email" autocomplete="email" required maxlength="254"><button type="submit" class="secondary">Email my code</button></div><p id="recovery-status" class="notice" role="status"></p></form><p class="support-note">Need help? Email <a href="mailto:hello@edjucat.com">hello@edjucat.com</a> with your order reference. Never send your password or card details.</p></section>
-  <section id="redeem" class="redeem-grid" aria-labelledby="redeem-heading">
-   <div class="redeem-copy"><p class="eyebrow">For you. Or someone you love.</p><h2 id="redeem-heading">Your code.<br><span>Their discoveries.</span></h2><p>Claim a purchase on the parent account you use in the Edju Cat app. Once claimed, your access belongs to that account.</p><ol><li>Sign into your parent account.</li><li>Check your code and choose any included titles.</li><li>Confirm, then open Edju Cat.</li></ol><p class="test-note">Use your existing verified Edju Cat parent account. New to Edju Cat? Create your parent account in the app before claiming a code. Passes cannot be claimed while an all-access membership is active; your code will stay unused.</p></div>
-   <div class="panel claim-panel">
-    <form id="sign-in-form"><h3>Sign into your parent account</h3><label for="email">Parent email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button><p id="sign-in-status" role="status"></p></form>
-    <div id="signed-in" hidden><div class="signed-in-heading"><div><span class="eyebrow">Claiming on this account</span><strong id="account-email"></strong></div><button id="sign-out" class="text-button" type="button">Sign out</button></div>
-     <form id="code-form"><label for="claim-code">Edju Cat claim code</label><input id="claim-code" autocomplete="off" placeholder="EC-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" required><button type="submit">Check code</button></form>
-     <div id="claim-preview" hidden><h3 id="claim-product"></h3><p id="claim-description"></p><fieldset id="title-choices" hidden><legend>Choose three different titles</legend><div id="title-choice-list"></div></fieldset><label class="confirm-row"><input type="checkbox" id="confirm-claim"><span id="confirm-text">Add this purchase to the account shown above. This code can be claimed once.</span></label><button id="confirm-button" type="button">Confirm and claim</button></div>
-     <div id="claim-success" class="claim-success" hidden><h3>You’re ready to play.</h3><p id="success-description"></p><p>Sign into Edju Cat with the account shown above. Refresh your account access or reopen the app to see your purchase.</p></div>
+  <section id="receipt-view" class="view compact" aria-labelledby="receipt-heading" hidden>
+   <div class="panel centered">
+    <div class="success-icon" aria-hidden="true">✓</div>
+    <p class="eyebrow" id="receipt-eyebrow">Your purchase</p><h1 id="receipt-heading">Your purchase is ready.</h1>
+    <div id="receipt-product" class="purchase" hidden><img id="receipt-art" alt=""><div><h2 id="receipt-name"></h2><p id="receipt-price"></p></div></div>
+    <p id="receipt-status" class="notice" role="status">Checking your payment…</p>
+    <div id="receipt-actions" hidden>
+     <div class="choice-buttons"><button id="use-purchase" type="button">Use it myself</button><button id="gift-purchase" type="button" class="secondary">Give as a gift</button></div>
+     <p class="quiet">Purchase details are also sent to your checkout email.</p>
     </div>
+    <div id="receipt-claimed" hidden><p>This purchase has already been added to an Edju Cat account.</p></div>
+   </div>
+  </section>
+  <section id="gift-view" class="view compact" aria-labelledby="gift-heading" hidden>
+   <button class="back-link" type="button" data-receipt-back>Back to your purchase</button>
+   <div class="panel centered"><p class="eyebrow">A gift of learning</p><h1 id="gift-heading">Ready to give.</h1><p id="gift-product" class="lead"></p><p>Share this link. The recipient can add the purchase to their own Edju Cat account.</p>
+    <button id="copy-gift-link" type="button">Copy gift link</button><p id="gift-status" class="notice" role="status"></p>
+    <div id="gift-link-fallback" hidden><label for="gift-link">Your gift link</label><input id="gift-link" readonly></div>
+    <details class="backup-code"><summary>Prefer to share a code?</summary><code id="gift-code"></code><button id="copy-gift-code" class="text-button" type="button">Copy code</button></details>
+    <p class="quiet">The gift can be claimed once. Prepaid passes start when claimed.</p>
+   </div>
+  </section>
+  <section id="claim-view" class="view compact" aria-labelledby="claim-heading" hidden>
+   <button id="claim-back" class="back-link" type="button" hidden>Back to your purchase</button>
+   <div class="panel">
+    <p class="eyebrow">Your Edju Cat library</p><h1 id="claim-heading">Add your purchase.</h1>
+    <form id="code-form" hidden><p>Paste the code from your purchase email or gift.</p><label for="claim-code">Purchase code</label><input id="claim-code" autocomplete="off" spellcheck="false" required><button type="submit">Continue</button></form>
+    <form id="sign-in-form" hidden><p class="lead">Sign in with the parent account you use in Edju Cat.</p><label for="email">Parent email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Sign in and continue</button><p class="quiet">New to Edju Cat? Create your parent account in the app first.</p></form>
+    <div id="claim-preview" hidden>
+     <div class="account"><div><span class="quiet">Adding to</span><strong id="account-email"></strong></div><button id="switch-account" class="text-button" type="button">Use a different account</button></div>
+     <h2 id="claim-product"></h2><p id="claim-description"></p>
+     <fieldset id="title-choices" hidden><legend>Choose three titles</legend><div id="title-choice-list"></div><p id="selection-status" class="quiet"></p></fieldset>
+     <button id="confirm-button" type="button">Add to this account</button>
+     <p class="quiet">This purchase can be claimed once.</p>
+    </div>
+    <div id="claim-success" hidden><div class="success-icon" aria-hidden="true">✓</div><h2>Added to your library.</h2><p id="success-description"></p><p>Open Edju Cat and sign in with <strong id="success-email"></strong>.</p><a class="button" href="/">Back to Edju Cat</a></div>
     <p id="claim-status" class="notice" role="status" aria-live="polite"></p>
    </div>
   </section>
+  <section id="recover-view" class="view compact" aria-labelledby="recover-heading" hidden>
+   <div class="panel"><h1 id="recover-heading">Find your purchase.</h1><p>Enter the email used at checkout. We’ll send your unclaimed purchase details to that inbox.</p><form id="recovery-form"><label for="recovery-email">Checkout email</label><input id="recovery-email" type="email" autocomplete="email" required maxlength="254"><button type="submit">Email my purchase</button></form><p id="recovery-status" class="notice" role="status"></p><a class="text-link" href="#redeem">Already have a code?</a></div>
+  </section>
+  <section id="shop-view" class="view shop" aria-labelledby="shop-heading" hidden>
+   <div class="shop-intro"><p class="eyebrow">Play. Learn. Keep discovering.</p><h1 id="shop-heading">Choose your access.</h1><p>For your family, or as a gift. One payment. No automatic renewal.</p></div>
+   <p id="shop-status" class="notice" role="status"></p><div id="products" class="products"></div>
+   <p class="quiet shop-note">Prices in GBP. Titles support one learner profile; prepaid passes support up to three.</p>
+  </section>
  </main>
- <footer><a href="/" aria-label="Edju Cat home"><img src="/edju-cat-logo.svg" alt="Edju Cat"></a><p>EDJU CAT LTD</p><a href="/privacy-policy">Privacy policy</a></footer>
- <script src="./config.js?v=1"></script><script type="module" src="./payments.js?v=1"></script>
+ <footer><a href="#redeem">Claim a code</a><a href="#recover">Find a purchase</a><a href="/privacy-policy">Privacy</a><span>EDJU CAT LTD</span></footer>
+ <script src="./config.js?v=1"></script><script type="module" src="./payments.js?v=3"></script>
 </body>
 </html>
