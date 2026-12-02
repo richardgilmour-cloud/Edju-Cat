@@ -1,5 +1,6 @@
 const codePattern=/^EC[A-F0-9]{32}$/;
 const uuidPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const webProducts=new Set(['title-ancient-egypt','title-ocean-compass','title-jurassic-rescue','title-congo-quest','three-titles','prepaid-month','prepaid-year']);
 export function normalizeClaimCode(value){
  const raw=typeof value==='string'?value.toUpperCase().replace(/[\s-]/g,''):'';
  return codePattern.test(raw)?'EC-'+raw.slice(2).match(/.{8}/g).join('-'):null;
@@ -20,5 +21,6 @@ export function entryRoute(hash,storedProof){
  if(['#receipt','#receipt/use','#receipt/gift'].includes(hash))return{view:receiptProof(storedProof)?'receipt':'recover',proof:receiptProof(storedProof),intent:hash==='#receipt/use'?'use':hash==='#receipt/gift'?'gift':null};
  if(hash==='#redeem')return{view:'claim'};
  if(hash==='#recover')return{view:'recover'};
+ if(params.has('buy'))return{view:'checkout',product:webProducts.has(params.get('buy'))?params.get('buy'):null};
  return{view:'shop',cancelled:hash==='#cancelled'};
 }

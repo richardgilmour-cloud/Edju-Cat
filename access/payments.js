@@ -1,4 +1,4 @@
-import {normalizeClaimCode,giftLink,receiptProof,entryRoute} from './claim-links.mjs?v=1';
+import {normalizeClaimCode,giftLink,receiptProof,entryRoute} from './claim-links.mjs?v=2';
 const config=window.EDJU_PAYMENTS,$=id=>document.getElementById(id);
 const money=value=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(value/100);
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
@@ -8,7 +8,7 @@ const store=(key,value)=>{try{value===null?sessionStorage.removeItem(key):sessio
 const params=new URLSearchParams(location.hash.slice(1));
 if(/^[a-f0-9]{64}$/.test(params.get('review')||'')){store('edjucat-checkout-review',params.get('review'));history.replaceState(null,'',location.pathname+location.search);}
 const reviewToken=getStored('edjucat-checkout-review')||'';
-let products=null,catalogue=null,purchase=null,proof=null,claimCode=null,user=null,token=null,preview=null,expiryTimer=null,pendingPurchase=null;
+let products=null,catalogue=null,purchase=null,proof=null,claimCode=null,user=null,token=null,preview=null,expiryTimer=null,pendingPurchase=null,selectedProduct=null;
 const art={'title-ancient-egypt':'/ancient-egypt-thumbnail-v2.jpg','title-ocean-compass':'/ocean-compass-thumbnail-v2.jpg','title-jurassic-rescue':'/jurassic-rescue-thumbnail.png','title-congo-quest':'/content-cards/congo-quest.webp'};
 async function api(action,data={}){
  const response=await fetch(config.endpoint,{method:'POST',headers:{'content-type':'application/json',apikey:config.publishableKey,...(reviewToken?{'x-edju-review':reviewToken}:{}),...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...data})});
@@ -25,6 +25,26 @@ async function busy(button,work,statusId){
  try{await work();}catch(error){notice(statusId,error.message,true);}finally{button.textContent=label;button.disabled=false;if(button.id==='confirm-button')updateConfirm();}
 }
 async function loadCatalogue(){if(!catalogue){catalogue=await api('catalog');if(catalogue.environment!=='live')throw Error('Checkout is unavailable.');products=catalogue.products;}return catalogue;}
+async function beginCheckout(id){
+ if(!products?.some(p=>p.id===id))throw Error('Please choose an available purchase.');
+ if(!pendingPurchase||pendingPurchase.product!==id)pendingPurchase={product:id,requestId:crypto.randomUUID()};
+ const result=await api('create',pendingPurchase);
+ store('edjucat-web-receipt',JSON.stringify({orderId:result.orderId,receipt:result.receipt}));
+ location.assign(result.checkoutUrl);
+}
+async function showCheckout(id){
+ show('checkout');selectedProduct=null;$('checkout-button').disabled=true;$('checkout-product').hidden=true;
+ notice('checkout-status','Checking purchase availability…');
+ const c=await loadCatalogue(),product=products.find(p=>p.id===id);
+ if(!product){notice('checkout-status','This purchase is not available. Please choose a title or pass from our website.',true);return;}
+ selectedProduct=product;$('checkout-name').textContent=product.name;
+ $('checkout-price').textContent=money(product.amount)+' · One-time payment';
+ $('checkout-art').src=art[product.id]||'/walkthrough-home.jpg';$('checkout-product').hidden=false;
+ $('checkout-description').textContent=product.kind==='module'?'Keep this title, with no subscription. After payment, we’ll email a link to add it to your Edju Cat parent account.':product.kind==='bundle'?'Choose three titles to keep. After payment, we’ll email a link to choose and add them to your Edju Cat parent account.':`${product.months===12?'Twelve months':'One month'} of all-access from redemption, with no automatic renewal. After payment, we’ll email a link to add it to your Edju Cat parent account.`;
+ $('checkout-button').disabled=!c.checkoutAvailable&&!reviewToken;
+ notice('checkout-status',c.checkoutAvailable?'Secure payment with Stripe. Charged in GBP.':reviewToken?'Private review · Real payment · Checkout email: hello@edjucat.com':'Website checkout is not open yet. You can purchase inside the app for now.');
+}
+$('checkout-button').addEventListener('click',event=>busy(event.currentTarget,()=>beginCheckout(selectedProduct?.id),'checkout-status'));
 function fillPurchase(){
  $('receipt-name').textContent=purchase.product.name;$('receipt-price').textContent=money(purchase.product.amount)+' · One-off purchase';
  $('receipt-art').src=art[purchase.product.id]||'/walkthrough-home.jpg';$('receipt-product').hidden=false;
@@ -115,7 +135,7 @@ async function showShop(cancelled){
   body.append(node('h2',card.name),node('strong',money(product.amount),'price'),node('p',card.description));let select;
   if(card.kind==='module'){select=node('select');select.setAttribute('aria-label','Choose your title');for(const p of products.filter(p=>p.kind==='module')){const option=node('option',p.name);option.value=p.id;select.append(option);}body.append(select);}else body.append(node('div',undefined,'product-spacer'));
   const button=node('button',c.checkoutAvailable?'Continue to checkout':reviewToken?'Review checkout':'Not open yet');button.disabled=!c.checkoutAvailable&&!reviewToken;
-  button.addEventListener('click',()=>busy(button,async()=>{const id=select?.value||card.id;if(!pendingPurchase||pendingPurchase.product!==id)pendingPurchase={product:id,requestId:crypto.randomUUID()};const result=await api('create',pendingPurchase);store('edjucat-web-receipt',JSON.stringify({orderId:result.orderId,receipt:result.receipt}));location.assign(result.checkoutUrl);},'shop-status'));
+  button.addEventListener('click',()=>busy(button,()=>beginCheckout(select?.value||card.id),'shop-status'));
   body.append(button);article.append(body);$('products').append(article);
  }
  notice('shop-status',cancelled?'Checkout cancelled.':c.checkoutAvailable?'':reviewToken?'Private review · Real payments · Checkout email: hello@edjucat.com':'Website purchases are not open yet.');
@@ -128,6 +148,7 @@ async function route(){
   else startClaim(normalizeClaimCode(getStored('edjucat-claim-code')));
  }
  else if(entry.view==='recover')show('recover','#recover');
+ else if(entry.view==='checkout')await showCheckout(entry.product);
  else await showShop(entry.cancelled);
 }
 window.addEventListener('hashchange',()=>route().catch(error=>{show('recover','#recover');notice('recovery-status',error.message,true);}));
