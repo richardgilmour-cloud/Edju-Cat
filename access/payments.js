@@ -28,8 +28,9 @@ async function loadCatalogue(){if(!catalogue){catalogue=await api('catalog');if(
 async function beginCheckout(id){
  if(!products?.some(p=>p.id===id))throw Error('Please choose an available purchase.');
  if($('purchase-country').value!=='GB')throw Error('Website purchases are currently available to UK residents only.');
+ if(!$('purchase-policy-accepted').checked||!$('purchase-early-supply').checked)throw Error('Read the policy and confirm your immediate-access request.');
  if(!pendingPurchase||pendingPurchase.product!==id)pendingPurchase={product:id,requestId:crypto.randomUUID()};
- const result=await api('create',{...pendingPurchase,purchaseCountry:'GB'});
+ const result=await api('create',{...pendingPurchase,purchaseCountry:'GB',policyVersion:catalogue.purchasePolicy.version,policyAccepted:true,requestEarlySupply:true});
  store('edjucat-web-receipt',JSON.stringify({orderId:result.orderId,receipt:result.receipt}));
  location.assign(result.checkoutUrl);
 }
@@ -39,6 +40,8 @@ async function showCheckout(id){
  const c=await loadCatalogue(),product=products.find(p=>p.id===id);
  if(!product){notice('checkout-status','This purchase is not available. Please choose a title or pass from our website.',true);return;}
  selectedProduct=product;$('checkout-name').textContent=product.name;
+ $('purchase-policy-accepted').checked=false;$('purchase-early-supply').checked=false;
+ $('purchase-consent-text').textContent=product.kind==='prepaid'?c.purchasePolicy.passConsent:c.purchasePolicy.digitalConsent;
  $('checkout-price').textContent=money(product.amount)+' · One-time payment';
  $('checkout-art').src=art[product.id]||'/walkthrough-home.jpg';$('checkout-product').hidden=false;
  $('checkout-description').textContent=product.kind==='module'?'Keep this title for one learner profile. No subscription. Choose a title your account doesn’t already own.':product.kind==='bundle'?'Choose three available titles you don’t already own, for one learner profile. No subscription.':`${product.months===12?'Twelve months':'One month'} of all-access for up to three child profiles from claiming. No auto-renewal. For accounts without active all-access.`;
@@ -47,10 +50,11 @@ async function showCheckout(id){
 }
 function updateCheckout(){
  const uk=$('purchase-country').value==='GB';
- $('checkout-button').disabled=!selectedProduct||(!catalogue?.checkoutAvailable&&!reviewToken)||!uk;
+ $('checkout-button').disabled=!selectedProduct||(!catalogue?.checkoutAvailable&&!reviewToken)||!uk||!$('purchase-policy-accepted').checked||!$('purchase-early-supply').checked;
  notice('country-status',$('purchase-country').value==='OTHER'?'Website purchases are only available to UK residents. Check availability in your app store.':'UK-only · Charged in GBP · No VAT charged.',$('purchase-country').value==='OTHER');
 }
 $('purchase-country').addEventListener('change',updateCheckout);
+for(const id of ['purchase-policy-accepted','purchase-early-supply'])$(id).addEventListener('change',updateCheckout);
 $('checkout-button').addEventListener('click',event=>busy(event.currentTarget,()=>beginCheckout(selectedProduct?.id),'checkout-status'));
 function fillPurchase(){
  $('receipt-name').textContent=purchase.product.name;$('receipt-price').textContent=money(purchase.product.amount)+' · One-off purchase';
@@ -79,6 +83,7 @@ function showGift(){
 }
 function startClaim(code){
  claimCode=normalizeClaimCode(code);preview=null;
+ $('claim-early-supply').checked=false;
  if(claimCode)store('edjucat-claim-code',claimCode);
  $('claim-back').hidden=!proof;notice('claim-status','');$('claim-success').hidden=true;$('claim-preview').hidden=true;
  $('claim-heading').hidden=false;$('claim-heading').textContent='Add your purchase.';
@@ -91,6 +96,7 @@ async function checkClaim(){
  $('sign-in-form').hidden=true;$('code-form').hidden=true;
  if(preview.alreadyClaimed){claimSuccess(preview);return;}
  const p=preview.product;$('account-email').textContent=preview.accountEmail;$('claim-product').textContent=p.name;
+ $('claim-consent-text').textContent=preview.consentText;$('claim-early-supply').checked=false;
  $('claim-description').textContent=p.kind==='prepaid'?`${p.months===1?'One month':'Twelve months'} of all-access starts when you confirm. No automatic renewal.`:p.kind==='bundle'?'Choose the three titles you want to keep.':'This title will be added to your Edju Cat library.';
  $('title-choices').hidden=p.kind!=='bundle';$('title-choice-list').replaceChildren();
  if(p.kind==='bundle'){
@@ -107,7 +113,8 @@ async function checkClaim(){
  updateConfirm();
 }
 function selectedModules(){return[...$('title-choice-list').querySelectorAll('input:checked')].map(x=>x.value);}
-function updateConfirm(){const count=selectedModules().length;const bundle=preview?.product.kind==='bundle';$('confirm-button').disabled=!preview||(bundle&&count!==3);if(bundle)notice('selection-status',count+' of 3 selected');}
+function updateConfirm(){const count=selectedModules().length;const bundle=preview?.product.kind==='bundle';$('confirm-button').disabled=!preview||!$('claim-early-supply').checked||(bundle&&count!==3);if(bundle)notice('selection-status',count+' of 3 selected');}
+$('claim-early-supply').addEventListener('change',updateConfirm);
 function claimSuccess(result){
  $('claim-heading').hidden=true;$('claim-preview').hidden=true;$('sign-in-form').hidden=true;$('code-form').hidden=true;$('claim-success').hidden=false;
  $('success-email').textContent=user.email;$('success-description').textContent=result.expiresAt?'All-access is available until '+new Intl.DateTimeFormat('en-GB',{dateStyle:'long'}).format(new Date(result.expiresAt))+'.':'Your purchased titles are ready to play.';
@@ -128,7 +135,8 @@ $('sign-in-form').addEventListener('submit',event=>{event.preventDefault();busy(
 $('confirm-button').addEventListener('click',event=>busy(event.currentTarget,async()=>{
  if(!preview||!claimCode||!user)throw Error('Please sign in and check your purchase first.');
  if(preview.product.kind==='bundle'&&selectedModules().length!==3)throw Error('Choose three titles.');
- const result=await api('redeem',{code:claimCode,modules:selectedModules(),confirm:true});claimSuccess(result);
+ if(!$('claim-early-supply').checked)throw Error('Confirm the immediate-access request before claiming.');
+ const result=await api('redeem',{code:claimCode,modules:selectedModules(),confirm:true,policyVersion:preview.policyVersion,requestEarlySupply:true});claimSuccess(result);
 },'claim-status'));
 async function copyGift(value,success){try{await navigator.clipboard.writeText(value);notice('gift-status',success);}catch{$('gift-link-fallback').hidden=false;notice('gift-status','Select and copy the gift link below.');}}
 $('copy-gift-link').addEventListener('click',()=>copyGift(giftLink(purchase.code),'Gift link copied. It’s ready to share.'));
