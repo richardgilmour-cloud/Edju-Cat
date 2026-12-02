@@ -22,13 +22,14 @@ function show(view,hash){
 }
 async function busy(button,work,statusId){
  if(button.disabled)return;const label=button.textContent;button.disabled=true;button.textContent='Please wait…';
- try{await work();}catch(error){notice(statusId,error.message,true);}finally{button.textContent=label;button.disabled=false;if(button.id==='confirm-button')updateConfirm();}
+ try{await work();}catch(error){notice(statusId,error.message,true);}finally{button.textContent=label;button.disabled=false;if(button.id==='confirm-button')updateConfirm();if(button.id==='checkout-button')updateCheckout();}
 }
 async function loadCatalogue(){if(!catalogue){catalogue=await api('catalog');if(catalogue.environment!=='live')throw Error('Checkout is unavailable.');products=catalogue.products;}return catalogue;}
 async function beginCheckout(id){
  if(!products?.some(p=>p.id===id))throw Error('Please choose an available purchase.');
+ if($('purchase-country').value!=='GB')throw Error('Website purchases are currently available to UK residents only.');
  if(!pendingPurchase||pendingPurchase.product!==id)pendingPurchase={product:id,requestId:crypto.randomUUID()};
- const result=await api('create',pendingPurchase);
+ const result=await api('create',{...pendingPurchase,purchaseCountry:'GB'});
  store('edjucat-web-receipt',JSON.stringify({orderId:result.orderId,receipt:result.receipt}));
  location.assign(result.checkoutUrl);
 }
@@ -40,16 +41,23 @@ async function showCheckout(id){
  selectedProduct=product;$('checkout-name').textContent=product.name;
  $('checkout-price').textContent=money(product.amount)+' · One-time payment';
  $('checkout-art').src=art[product.id]||'/walkthrough-home.jpg';$('checkout-product').hidden=false;
- $('checkout-description').textContent=product.kind==='module'?'Keep this title, with no subscription. After payment, we’ll email a link to add it to your Edju Cat parent account.':product.kind==='bundle'?'Choose three titles to keep. After payment, we’ll email a link to choose and add them to your Edju Cat parent account.':`${product.months===12?'Twelve months':'One month'} of all-access from redemption, with no automatic renewal. After payment, we’ll email a link to add it to your Edju Cat parent account.`;
- $('checkout-button').disabled=!c.checkoutAvailable&&!reviewToken;
+ $('checkout-description').textContent=product.kind==='module'?'Keep this title for one learner profile. No subscription. Choose a title your account doesn’t already own.':product.kind==='bundle'?'Choose three available titles you don’t already own, for one learner profile. No subscription.':`${product.months===12?'Twelve months':'One month'} of all-access for up to three child profiles from claiming. No auto-renewal. For accounts without active all-access.`;
+ updateCheckout();
  notice('checkout-status',c.checkoutAvailable?'Secure payment with Stripe. Charged in GBP.':reviewToken?'Private review · Real payment · Checkout email: hello@edjucat.com':'Website checkout is not open yet. You can purchase inside the app for now.');
 }
+function updateCheckout(){
+ const uk=$('purchase-country').value==='GB';
+ $('checkout-button').disabled=!selectedProduct||(!catalogue?.checkoutAvailable&&!reviewToken)||!uk;
+ notice('country-status',$('purchase-country').value==='OTHER'?'Website purchases are only available to UK residents. Check availability in your app store.':'UK-only · Charged in GBP · No VAT charged.',$('purchase-country').value==='OTHER');
+}
+$('purchase-country').addEventListener('change',updateCheckout);
 $('checkout-button').addEventListener('click',event=>busy(event.currentTarget,()=>beginCheckout(selectedProduct?.id),'checkout-status'));
 function fillPurchase(){
  $('receipt-name').textContent=purchase.product.name;$('receipt-price').textContent=money(purchase.product.amount)+' · One-off purchase';
  $('receipt-art').src=art[purchase.product.id]||'/walkthrough-home.jpg';$('receipt-product').hidden=false;
  $('receipt-actions').hidden=!!purchase.claimed;$('receipt-claimed').hidden=!purchase.claimed;
  $('receipt-eyebrow').textContent='Payment complete';$('receipt-heading').textContent=purchase.claimed?'Purchase claimed.':'Your purchase is ready.';
+ $('receipt-reference').textContent=proof?.orderId?'Order reference: '+proof.orderId:'';
  notice('receipt-status','');
 }
 async function loadReceipt(intent){
@@ -113,7 +121,7 @@ $('code-form').addEventListener('submit',event=>{event.preventDefault();const co
 $('sign-in-form').addEventListener('submit',event=>{event.preventDefault();busy(event.submitter,async()=>{
  const response=await fetch(config.supabaseUrl+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:config.publishableKey,'content-type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
  const result=await response.json();$('password').value='';
- if(!response.ok)throw Error('Check your parent-account email and password.');if(!result.user?.email_confirmed_at)throw Error('Verify your parent-account email before claiming.');
+ if(!response.ok)throw Error('Use the parent email and password you set up in the Edju Cat app. If needed, create an account or reset your password in the app first.');if(!result.user?.email_confirmed_at)throw Error('Verify your parent-account email before claiming.');
  token=result.access_token;user=result.user;clearTimeout(expiryTimer);expiryTimer=setTimeout(()=>{signOut();notice('claim-status','Please sign in again to continue.');},Math.max(1000,(result.expires_in||3600)*1000-30000));
  await checkClaim();
 },'claim-status');});
@@ -135,7 +143,7 @@ async function showShop(cancelled){
   body.append(node('h2',card.name),node('strong',money(product.amount),'price'),node('p',card.description));let select;
   if(card.kind==='module'){select=node('select');select.setAttribute('aria-label','Choose your title');for(const p of products.filter(p=>p.kind==='module')){const option=node('option',p.name);option.value=p.id;select.append(option);}body.append(select);}else body.append(node('div',undefined,'product-spacer'));
   const button=node('button',c.checkoutAvailable?'Continue to checkout':reviewToken?'Review checkout':'Not open yet');button.disabled=!c.checkoutAvailable&&!reviewToken;
-  button.addEventListener('click',()=>busy(button,()=>beginCheckout(select?.value||card.id),'shop-status'));
+  button.addEventListener('click',()=>{location.hash='buy='+encodeURIComponent(select?.value||card.id);});
   body.append(button);article.append(body);$('products').append(article);
  }
  notice('shop-status',cancelled?'Checkout cancelled.':c.checkoutAvailable?'':reviewToken?'Private review · Real payments · Checkout email: hello@edjucat.com':'Website purchases are not open yet.');
