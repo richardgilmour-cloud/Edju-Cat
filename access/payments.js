@@ -57,6 +57,7 @@ $('purchase-country').addEventListener('change',updateCheckout);
 for(const id of ['purchase-policy-accepted','purchase-early-supply'])$(id).addEventListener('change',updateCheckout);
 $('checkout-button').addEventListener('click',event=>busy(event.currentTarget,()=>beginCheckout(selectedProduct?.id),'checkout-status'));
 function fillPurchase(){
+ $('receipt-icon').textContent='✓';
  $('receipt-name').textContent=purchase.product.name;$('receipt-price').textContent=money(purchase.product.amount)+' · One-off purchase';
  $('receipt-art').src=art[purchase.product.id]||'/walkthrough-home.jpg';$('receipt-product').hidden=false;
  $('receipt-actions').hidden=!!purchase.claimed;$('receipt-claimed').hidden=!purchase.claimed;
@@ -65,9 +66,15 @@ function fillPurchase(){
  notice('receipt-status','');
 }
 async function loadReceipt(intent){
+ $('receipt-icon').textContent='…';
  show('receipt','#receipt');$('receipt-heading').textContent='Checking your purchase…';$('receipt-actions').hidden=true;$('receipt-product').hidden=true;$('receipt-claimed').hidden=true;$('receipt-eyebrow').textContent='Your purchase';notice('receipt-status','Checking your payment…');
  for(let i=0;i<8;i++){
   const result=await api('status',proof);
+  if(['rejected','released'].includes(result.billingStatus)){
+   $('receipt-icon').textContent='×';$('receipt-eyebrow').textContent='Payment not completed';$('receipt-heading').textContent='Your purchase wasn’t completed.';
+   notice('receipt-status',result.billingStatus==='rejected'?'Website purchases require a UK billing address. The card authorisation has been released. A pending entry may remain until your bank updates it.':'The payment was not completed and the authorisation has been released. No purchase code was issued.',true);return;
+  }
+  if(result.needsReview){$('receipt-icon').textContent='!';$('receipt-heading').textContent='We’re checking your payment.';notice('receipt-status','Please contact hello@edjucat.com with your order reference. Do not pay again while we check this purchase.',true);return;}
   if(result.status==='paid'&&result.code&&!result.needsReview){purchase=result;fillPurchase();if(intent==='use')startClaim(result.code);if(intent==='gift')showGift();return;}
   if(result.status!=='pending'){$('receipt-heading').textContent='Let’s check your purchase.';notice('receipt-status','This purchase is unavailable. Please contact hello@edjucat.com with your order reference.',true);return;}
   notice('receipt-status','Your payment is still being confirmed. This page will update shortly.');

@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
  <title>Your purchase | Edju Cat</title>
- <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./payments.css?v=6">
+ <link rel="icon" href="/favicon.png"><link rel="stylesheet" href="./payments.css?v=7">
 </head>
 <body>
  <header><a href="/" aria-label="Edju Cat home"><img src="/edju-cat-logo.svg" alt="Edju Cat"></a><a class="help-link" href="mailto:hello@edjucat.com">Need help?</a></header>
@@ -18,6 +18,7 @@
     <label for="purchase-country">Where do you live?</label>
     <select id="purchase-country"><option value="">Choose your country</option><option value="GB">United Kingdom</option><option value="OTHER">Outside the United Kingdom</option></select>
     <p id="country-status" class="quiet" role="status">UK-only · Charged in GBP · No VAT charged.</p>
+    <p class="quiet">A UK billing address is required. If checkout cannot be completed, your bank may briefly show a pending card authorisation.</p>
     <label class="consent"><input id="purchase-policy-accepted" type="checkbox"><span>I have read and agree to the <a href="/refund-policy" target="_blank" rel="noopener">refund and cancellation policy</a>.</span></label>
     <label class="consent"><input id="purchase-early-supply" type="checkbox"><span id="purchase-consent-text"></span></label>
     <button id="checkout-button" type="button" disabled>Continue to secure checkout</button>
@@ -27,7 +28,7 @@
   </section>
   <section id="receipt-view" class="view compact" aria-labelledby="receipt-heading" hidden>
    <div class="panel centered">
-    <div class="success-icon" aria-hidden="true">✓</div>
+    <div id="receipt-icon" class="success-icon" aria-hidden="true">…</div>
     <p class="eyebrow" id="receipt-eyebrow">Your purchase</p><h1 id="receipt-heading">Your purchase is ready.</h1>
     <div id="receipt-product" class="purchase" hidden><img id="receipt-art" alt=""><div><h2 id="receipt-name"></h2><p id="receipt-price"></p></div></div>
     <p id="receipt-status" class="notice" role="status">Checking your payment…</p>
@@ -77,6 +78,6 @@
   </section>
  </main>
  <footer><a href="#redeem">Claim a code</a><a href="#recover">Find a purchase</a><a href="/purchase-help">Purchase help</a><a href="/refund-policy">Refund policy</a><a href="/privacy-policy">Privacy</a><span>EDJU CAT LTD · SC900521</span><span class="company-address">Alloa Business Centre, The Whins, Alloa, Scotland, FK10 3SA</span></footer>
- <script src="./config.js?v=1"></script><script type="module" src="./payments.js?v=6"></script>
+ <script src="./config.js?v=1"></script><script type="module" src="./payments.js?v=7"></script>
 </body>
 </html>
