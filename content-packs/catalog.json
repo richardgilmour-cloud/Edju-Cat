@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T18:41:40.721Z",
+  "generatedAt": "2026-12-02T19:55:58.082Z",
   "packs": {
     "ocean-compass-en": {
       "archiveBytes": 742603034,
@@ -29,17 +29,17 @@
       "version": "0.1.9"
     },
     "congo-quest-en": {
-      "archiveBytes": 608980817,
-      "downloadUrl": "https://dlc.edjucat.com/modules/congo-quest/congo-quest-en-v0.1.10.zip",
-      "fileCount": 898,
+      "archiveBytes": 608982236,
+      "downloadUrl": "https://dlc.edjucat.com/modules/congo-quest/congo-quest-en-v0.1.11.zip",
+      "fileCount": 899,
       "language": "en",
-      "md5": "501d4c3f90d4385c2a22d3f92c7f0c68",
+      "md5": "975166da114d1fe87e7c80ca0ceefe64",
       "minimumAppVersion": "1.0.26",
       "moduleId": "congo-quest",
       "packId": "congo-quest-en",
-      "sha256": "97125fa3986ab621cee6a1688e347fe7ce410ac78829ccfcd8832f972bee7003",
-      "unpackedBytes": 608630405,
-      "version": "0.1.10"
+      "sha256": "db70a7cf3bca7776407ce5714be51211ef4f1f2794c73cefc9aa8a9ddaae587d",
+      "unpackedBytes": 608631436,
+      "version": "0.1.11"
     },
     "ancient-egypt-en": {
       "archiveBytes": 488377520,
