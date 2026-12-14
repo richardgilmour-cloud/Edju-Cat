@@ -481,8 +481,8 @@ void main(){
  bool east=x>3000.;
  vec2 local=wp-(east?vec2(3344.,749.):vec2(976.,821.));
  if(local.x>0.&&local.x<320.&&local.y>0.&&local.y<128.){
-  vec4 patch=texture2D(turtleDetail,vec2(local.x/320.,(east?.5:1.)-local.y/256.));
-  col=mix(col,patch.rgb,patch.a);
+  vec4 turtleTexel=texture2D(turtleDetail,vec2(local.x/320.,(east?.5:1.)-local.y/256.));
+  col=mix(col,turtleTexel.rgb,turtleTexel.a);
  }
  gl_FragColor=vec4(col,alpha);
 }`;
