@@ -422,6 +422,27 @@ function alignClip(id,x,y,z){
  let l=frameLens,den=l.reach+l.si*(x-l.aim)-l.co*z,k=l.si/den,m=scale*l.focus/den;
  el.style.transform='matrix3d('+[m*l.co+w*.5*k,h*.5*k,0,k,0,m,0,0,0,0,1,0,u,v,0,1].join(',')+')'
 }
+// Coelophysis silhouette in framing-plate coordinates, padded for filtered edges.
+const coelEdge=[[3281,201],[3287,189],[3289,169],[3294,158],[3301,158],[3307,162],[3316,156],[3323,162],[3331,157],[3343,162],[3347,194],[3339,216],[3331,223],[3328,250],[3336,265],[3354,267],[3373,259],[3382,264],[3390,260],[3398,266],[3406,264],[3439,276],[3490,298],[3560,331],[3560,370],[3297,370],[3296,333],[3288,320],[3286,303],[3293,289],[3284,214]];
+function screenSmoke(){
+ // Trace the same head turn as the vertex shader. Intersect each camera
+ // ray with z=0 to cut a moving hole in both distant WebP animations.
+ const time=clock.value,phase=time%14.7;
+ const curious=smooth((phase-3)/1.8)*smooth((9.7-phase)/3.6);
+ const dx=5.6*sin(.87*time)+12*curious,dy=2.1*cos(1.38*time)+8*curious;
+ const offset=layered?gx-111*travel.value:0;
+ const far=layered?108*travel.value-.8*gx:0;
+ const edge=coelEdge.map(([x,y])=>{
+   const k=fallback?0:smooth((x-3232)/53)*smooth((3409-x)/64)*smooth((324-y)/113);
+   const [u,v]=projectReef(x+offset+k*dx,y+(layered?gy:0)+k*dy,layered?62:0,frameLens);
+   return unprojectReef(u,v,0,frameLens)
+ });
+ for(const [name,x,y,sw,sh] of fx){
+   if(name!=='smoke'&&name!=='plume')continue;
+   const path=edge.map(([u,v])=>(u-x-far).toFixed(2)+' '+(v-y).toFixed(2)).join('L');
+   $(name+'Clip').style.clipPath='path(evenodd, "M0 0H'+sw+'V'+sh+'H0ZM'+path+'Z")'
+ }
+}
 const dust=Array.from({length:95},()=>[rand()*W,rand()*660+310,rand()*6.28,rand()*1.2+.2,rand()*65]);
 let puff=[];
 function fizz(px,py){
@@ -432,6 +453,7 @@ function fizz(px,py){
 function particles(){
  if(!fallback)g.clearRect(0,0,w,h);
  for(let [name,x,y,sw,sh,d] of fx)alignClip(name+'Clip',x+(d&&layered?108*travel.value-.8*gx:0),y,0);
+ if(decoded&&!still&&cx+vw/2>2920)screenSmoke();
  if(still||!decoded||quietView)return;
  g.save();g.globalCompositeOperation='screen';
  function ring(x,y,age,size,alpha){
