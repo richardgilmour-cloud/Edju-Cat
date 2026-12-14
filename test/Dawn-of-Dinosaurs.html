@@ -241,8 +241,8 @@ function enableReefAudio(){
 }
 function frameSize(){scale=max(w/W,h/H)*zoom;vw=w/scale;vh=h/scale;bound()}
 function bound(){cx=clamp(cx,vw/2,W-vw/2);cy=clamp(cy,vh/2,H-vh/2)}
-function resize(){w=innerWidth;h=innerHeight;pxRatio=min(devicePixelRatio||1,2,Math.sqrt(4400000/(w*h)));frameSize();
- if(renderer){renderer.setPixelRatio(pxRatio);renderer.setSize(w,h,false)}else{c.width=w*pxRatio;c.height=h*pxRatio}
+function resize(){w=innerWidth;h=innerHeight;pxRatio=min(devicePixelRatio||1,budget,Math.sqrt(3900000/(w*h)));frameSize();
+ if(renderer){renderer.setDrawingBufferSize(w,h,pxRatio)}else{c.width=w*pxRatio;c.height=h*pxRatio}
  mist.width=w*pxRatio;mist.height=h*pxRatio;g.setTransform(pxRatio,0,0,pxRatio,0,0)}
 function uiTour(){icon('tour',walk?'pause':'play',walk?'Pause':'Tour');$('tour').title=walk?'Pause camera tour (Space)':'Start camera tour (Space)'}
 function stop(){clearWheel();trip=null;if(walk){walk=false;uiTour()}speed=0;$('hint').style.opacity=0}
@@ -276,8 +276,8 @@ window.onkeydown=e=>{if(e.target===$('pos')&&e.key.startsWith('Arrow'))return;le
  if(k==='arrowright'||k==='arrowleft'){stop();speed=(k==='arrowleft'?-1:1)*(gentle?760:1300)}
  if(k==='home'||k==='end'){stop();change(k==='home'?0:W,cy)}};
 function update(now){
- let dt=min(.06,(now-last)*.001);last=now;if(!still)t+=dt;
- cameraTrip(now,dt);if(easeX||easeY)settleDrag(dt);
+ trackFrame(now-last);let dt=min(.12,(now-last)*.001);last=now;if(!still)t+=dt;
+ cameraTrip(now,Math.min(.34,Math.max(dt,(now-(trip?.stamp??now))*.001)));if(trip)trip.stamp=now;if(easeX||easeY)settleDrag(dt);
  if(!points.size){
  if(gentle&&(wheelX||wheelLog))settleWheel(dt);
  if(walk){let edge=dir===1?W-vw/2-cx:cx-vw/2;if(turning()){let f=clamp(edge/104);cx+=dir*(gentle?32/zoom:43.2)*sqrt(max(.0009,f*(2-f)))*dt;if(edge<.04)dir*=-1}else{cx+=dir*.6*(18+54*smooth(edge/165))*dt;if(edge<.45)dir*=-1}}
@@ -379,17 +379,39 @@ const fx=[['spring',800,230,510,330,0,1],['mud',2630,475,430,130,0,1],['pool',38
 function start3D(){
  renderer=new THREE.WebGLRenderer({canvas:c,context:gl,antialias:false,alpha:false,depth:false});scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-1,1,1,-1,1,3000);initPivot();
  for(let [key,img] of Object.entries({...art,original})){
-  let tex=new THREE.Texture(img);if(img.width>=W){tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter}tex.needsUpdate=true;tex.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());textures[key]=tex
+  let tex=new THREE.Texture(img);if(img.width>=W){tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter}tex.needsUpdate=true;tex.anisotropy=1;textures[key]=tex
  }
  const order=['original','distance','world','plac','post','framing','drep','coel','fly'];
  for(let {id,x,y,w:sw,h:sh} of [...['world','distance','framing','original'].map(id=>({id,x:0,y:0,w:W,h:H})),...parts]){
-  const step=sw===W?(id==='distance'?22:9):5;
+  const step=sw===W?(id==='original'?512:id==='distance'?36:12):6;
   let geo=new THREE.PlaneGeometry(sw,sh,Math.ceil(sw/step),Math.ceil(sh/step));
+  // Skip fully transparent cells before rasterising the two silhouette layers.
+  if(id==='world'||id==='framing'){
+   const {widthSegments:n,heightSegments:m}=geo.parameters,idx=geo.index.array,used=[];
+   for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+    let a=i*sw/n,b=(i+1)*sw/n,c=j*sh/m,d=(j+1)*sh/m;
+    if(id==='world' ? d<145||(d<280&&(a>640||b<140)&&(a>1810||b<1140))
+      : !((b>445&&a<1130&&d>555)||(b>1090&&a<2870&&d>149)||(b>2660&&a<3850&&d>137)))continue;
+    let q=6*(j*n+i);for(let f=0;f<6;f++)used.push(idx[q+f])
+   }
+   geo.setIndex(used)
+  }
   let mat=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{paint:{value:textures[id]},time:clock,amount:gain,gaze:eye,rect:{value:new THREE.Vector4(x,y,sw,sh)},kind:{value:order.indexOf(id)},pan:travel}});
   const m=meshes[id]=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=order.indexOf(id);scene.add(m)
  }
 }
 function draw3D(){placeCamera();travel.value=dolly(cx);clock.value=quietView?0:t;gain.value=+layered;eye.value.set(gx,gy);for(let [id,m] of Object.entries(meshes))m.visible=(id==='original')===still;renderer.render(scene,camera)}
+let budget=2,frameCost=24,nFrames=0;
+function trackFrame(ms){
+ if(!renderer||fallback||document.hidden||ms<3||ms>1500)return;
+ frameCost+=.21*(ms-frameCost);
+ if(++nFrames<16)return;
+ nFrames=0;
+ let next=budget;
+ if(frameCost>43&&pxRatio>1.01)next=max(1,Math.floor(pxRatio*Math.sqrt(31/frameCost)*8)/8);
+ else if(frameCost<18&&budget<2)next=min(2,budget+.125);
+ if(next!==budget){budget=next;resize();frameCost=26}
+}
 function updateView(dt){let a=quietView||still||walk||trip||points.size?0:1/zoom;gx+=(-gaze*8*a-gx)*(1-exp(-dt*2.4));gy+=(-gazeY*4*a-gy)*(1-exp(-dt*2.4))}
 c.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){gaze=e.clientX/w*2-1;gazeY=e.clientY/h*2-1}});
 c.addEventListener('pointerleave',()=>gaze=gazeY=0);
@@ -466,10 +488,12 @@ function callBird(){
  if(!ac)return;
  let active=Math.exp(-Math.pow((cx-1094)/470,2))+Math.exp(-Math.pow((cx-3960)/480,2));
  if(active>.23&&rand()<.68){
-   for(let j=0;j<3;j++)chirp(204+rand()*80,390+rand()*90,.09,.012*active,'sine',j*.16+rand()*.1)
+   const side=clamp(((cx>2600?3960:1094)-cx)/900,-.72,.72);
+   for(let j=0;j<3;j++)chirp(204+rand()*80,390+rand()*90,.09,.012*active,side,j*.16+rand()*.1)
  }else{
    let f=1650+rand()*1150;
-   for(let j=0;j<4;j++)chirp(f,f*.94,.088,.005,'sine',j*.145)
+   const side=rand()*1.32-.66;
+   for(let j=0;j<4;j++)chirp(f,f*.94,.088,.005,side,j*.145)
  }
  setTimeout(callBird,(active>.5?1650:3200)+rand()*3900)
 }
