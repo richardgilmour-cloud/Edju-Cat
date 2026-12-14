@@ -91,7 +91,7 @@ const c=$('reef'),mist=$('mist'),g=mist.getContext('2d'),make=(w,h)=>{let a=docu
 const animals=[
 {kind:0,x:616,y:170,w:222,h:117,depth:.62,path:'M654 222L663 221L675 213Q652 208 664 187Q678 156 696 197Q719 186 743 187Q770 182 792 190L821 199Q839 202 830 223Q839 230 828 244Q820 257 798 261Q765 265 750 265L742 271L743 266Q719 269 691 259Q677 292 663 280Q652 253 676 247L656 245Q623 274 620 250Q614 199 638 213Z'},
 {kind:1,x:1212,y:565,w:166,h:153,depth:.84,path:'M1220 642Q1214 627 1230 622L1242 611Q1254 608 1263 596Q1267 562 1286 571Q1302 586 1294 604L1300 612Q1318 589 1336 612Q1349 634 1329 638L1347 638Q1364 625 1374 642Q1378 662 1362 669L1343 662L1331 658L1325 660L1331 666L1312 674Q1297 688 1281 686Q1294 699 1287 711Q1275 718 1260 689Q1255 708 1238 709Q1232 701 1249 686L1233 675Q1207 660 1220 642Z'},
-{kind:2,x:4013,y:263,w:207,h:131,depth:.58,path:'M4046 331Q4034 330 4052 319Q4102 267 4160 275L4172 280Q4205 254 4215 280Q4212 290 4186 299Q4207 303 4191 339Q4173 364 4175 316L4168 315Q4177 328 4159 357Q4129 394 4118 388Q4113 383 4136 338L4117 340Q4088 357 4098 341L4060 340Q4019 374 4017 355Q4017 345 4046 331Z'}];
+{kind:2,displayScale:1.5,x:4013,y:263,w:207,h:131,depth:.58,path:'M4046 331Q4034 330 4052 319Q4102 267 4160 275L4172 280Q4205 254 4215 280Q4212 290 4186 299Q4207 303 4191 339Q4173 364 4175 316L4168 315Q4177 328 4159 357Q4129 394 4118 388Q4113 383 4136 338L4117 340Q4088 357 4098 341L4060 340Q4019 374 4017 355Q4017 345 4046 331Z'}];
 function prepare(){
  for(let a of animals){
  let q=make(a.w,a.h);q.translate(-a.x,-a.y);let p=new Path2D(a.path);q.save();q.clip(p);q.drawImage(original,0,0);q.restore();a.img=q.canvas;
@@ -361,7 +361,7 @@ function init3D(){
  let m=layer(geo,clean.canvas,-1);backdrops.push({m,raw,alive:m.material.uniforms.paint.value})
  }
  for(let a of animals){
- let geo=new THREE.PlaneGeometry(a.w,a.h,36,24);geo.setAttribute('depthHint',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(a.depth),1));a.m=layer(geo,a.img,a.kind);a.m.renderOrder=4;
+ let geo=new THREE.PlaneGeometry(a.w,a.h,36,24);geo.setAttribute('depthHint',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(a.depth),1));a.m=layer(geo,a.img,a.kind);a.m.scale.setScalar(a.displayScale||1);a.m.renderOrder=4;
  }
  for(let u of shaders){Object.assign(u,reelUniforms(0));u.coralDetail={value:u.paint.value};u.rim={value:172};u.band={value:0};u.slide={value:new THREE.Vector2()};u.hasDepth={value:1};u.separate={value:1};u.headHeight={value:0}}
  buildSchools();buildShoal();buildTreasures(glints);buildV6();buildBanks();initPivot();
@@ -1467,7 +1467,7 @@ window.onkeydown=e=>{if(e.target===$('pos')&&e.key.startsWith('Arrow'))return;le
  if(k==='arrowright'||k==='arrowleft'){stop();speed=(k==='arrowleft'?-1:1)*(gentle?760:1300)}
  if(k==='home'||k==='end'){stop();change(k==='home'?0:W,cy)}};
 function draw2D(){ctx.setTransform(scale*pxRatio,0,0,scale*pxRatio,(w/2-cx*scale)*pxRatio,(h/2-cy*scale)*pxRatio);ctx.drawImage(original,0,0);
- if(still)return;for(let a of animals){ctx.drawImage(a.patch,a.x-18,a.y-18);let [x,y,r]=pose(a);ctx.save();ctx.translate(a.x+a.w/2+x,a.y+a.h/2+y);ctx.rotate(-r);ctx.drawImage(a.img,-a.w/2,-a.h/2);ctx.restore()}}
+ if(still)return;for(let a of animals){ctx.drawImage(a.patch,a.x-18,a.y-18);let [x,y,r]=pose(a);ctx.save();ctx.translate(a.x+a.w/2+x,a.y+a.h/2+y);ctx.rotate(-r);if(a.displayScale)ctx.scale(a.displayScale,a.displayScale);ctx.drawImage(a.img,-a.w/2,-a.h/2);ctx.restore()}}
 function update(now){
  let dt=min(.06,(now-last)*.001);last=now;if(!still)t+=dt;
  cameraTrip(now,dt);if(easeX||easeY)settleDrag(dt);
