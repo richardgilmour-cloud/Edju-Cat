@@ -134,10 +134,34 @@ const crest=[[0,0],[220,110],[480,252],[620,359],[820,310],[920,405],[1080,303],
 function shelf(x){let i=1;while(i<crest.length-1&&crest[i][0]<x)i++;let [a,b]=crest[i-1],[c,d]=crest[i];return mix(b,d,smooth((x-a)/(c-a)))}
 function depth(x,y){
  let d=.08+.2*smooth(y/600)+.36*smooth((y-shelf(x)+176)/320)+.29*smooth((y-670)/410);
- if(x>1690&&x<3390)d+=.16*smooth((x-1690)/420)*smooth((3390-x)/440)*(1-smooth(y/600));
+ // Broad, soft transitions keep each cluster together while the water recedes.
+ const bank=(u,v,w,h,level,inner=.48)=>{
+  let r=Math.hypot((x-u)/w,(y-v)/h);
+  d=mix(d,level,smooth((1-r)/(1-inner)));
+ };
+ bank(2500,155,925,550,.14,.42);
+ bank(1210,192,625,335,.093,.44);
+ bank(3260,190,553,370,.09,.34);
+ bank(517,652,563,404,.762,.43);
+ bank(607,1110,587,342,1.067,.55);
+ bank(1532,790,480,421,.85,.46);
+ bank(2155,810,360,314,.48,.34);
+ bank(3670,578,410,345,.695,.44);
+ bank(3790,1140,600,384,1.025,.45);
  return d
 }
-const drift=(x,y,d)=>{let margin=smooth(x/420)*smooth((W-x)/420),gain=(d-.5)*margin;return [x+gain*((x-cx)*.114+lean),y+gain*(y-cy)*.043*smooth(y/190)*smooth((H-y)/190)]};
+const quietView=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let headX=0,headY=0;
+function updateView(dt){
+ const f=1-exp(-dt*4.3),gain=(quietView||still||fallback||points.size||trip)?0:(detail===-1?1:.24)/zoom;
+ headX+=(-gazeX*39*gain-headX)*f;
+ headY+=(-gazeY*17*gain-headY)*f;
+}
+// Equal projection for the painted mesh, swimming subjects and inspection layers.
+// Limit the angle at the edges on ultrawide displays.
+function parallaxX(dx){const offset=dx*.252+lean+headX;return offset/sqrt(1+(offset/218)**2)}
+function parallaxY(dy){return dy*.067+headY+10*sin((cx-1000)*.0047)}
+const drift=(x,y,d)=>{let margin=smooth(x/540)*smooth((W-x)/540),gain=(d-.5)*margin;return [x+gain*parallaxX(x-cx),y+gain*parallaxY(y-cy)*smooth(y/190)*smooth((H-y)/190)]};
 function screen(x,y,d){if(!still&&!fallback)[x,y]=drift(x,y,d);return [(x-cx)*scale+w/2,(y-cy)*scale+h/2]}
 function caustic(){
  let size=384,ctx=make(size,size),img=ctx.createImageData(size,size),cells=8,pts=Array.from({length:64},()=>[.14+.72*rand(),.14+.72*rand()]);
@@ -153,30 +177,37 @@ varying vec2 vUv;
 varying vec2 wp;
 attribute float depthHint;
 uniform vec2 eye;
-uniform float lean,clock,live;
+uniform float lean,clock,live,headHeight;
 uniform float separate;
 uniform float kind;
+vec2 travel(vec2 delta){
+ float offset=.252*delta.x+lean;
+ float u=offset/218.;
+ return vec2(offset*inversesqrt(1.+u*u),.067*delta.y+headHeight+10.*sin((eye.x-1000.)*.0047));
+}
 void main(){
  vec3 p=position;
  vUv=uv;
  if(kind<0.){
  wp=vec2(p.x,-p.y);
- float k=live*(depthHint-.5)*smoothstep(0.,420.,wp.x)*smoothstep(0.,420.,4608.-wp.x);
+ float k=live*(depthHint-.5)*smoothstep(0.,540.,wp.x)*smoothstep(0.,540.,4608.-wp.x);
  // The whole clam follows the camera as one rigid piece, including during a flick.
  // Feather outside the shell, with a buffer for mesh interpolation at the rim.
  k*=1.-smoothstep(3730.,4110.,wp.x)*smoothstep(425.,608.,wp.y)*(1.-smoothstep(912.,1142.,wp.y));
- p.x+=k*((wp.x-eye.x)*.114+lean);
- p.y-=k*(wp.y-eye.y)*.043*smoothstep(0.,190.,wp.y)*smoothstep(0.,190.,1142.-wp.y);
+ vec2 span=travel(wp-eye);
+ p.x+=k*span.x;
+ p.y-=k*span.y*smoothstep(0.,190.,wp.y)*smoothstep(0.,190.,1142.-wp.y);
  // Match each shadow to its patch of rock, with a soft transition to the
  // depth mesh outside the object. This avoids shearing around a curved edge.
  if(separate>.5&&live>.5){
   bool can=wp.x<2304.;
   vec2 centre=can?vec2(2005.,669.):vec2(2914.,751.);
-  vec2 bounds=can?vec2(123.,94.):vec2(294.,232.);
+  vec2 bounds=can?vec2(157.,119.):vec2(348.,254.);
   vec2 d=max(abs(wp-centre)-bounds,vec2(0.));
-  float f=1.-smoothstep(0.,can?145.:240.,length(d));
+  float f=1.-smoothstep(0.,can?141.:215.,length(d));
+  f*=smoothstep(0.,105.,1142.-wp.y);
   vec2 rel=centre-eye;
-  vec2 delta=(can?.15:.27)*vec2(.114*rel.x+lean,.043*rel.y);
+  vec2 delta=(can?.15:.27)*travel(rel);
   p.xy=mix(p.xy,vec2(wp.x+delta.x,-wp.y-delta.y),f);
  }
  }else{
@@ -280,12 +311,12 @@ function init3D(){
  for(let a of animals){
  let geo=new THREE.PlaneGeometry(a.w,a.h,36,24);geo.setAttribute('depthHint',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(a.depth),1));a.m=layer(geo,a.img,a.kind);a.m.renderOrder=4;
  }
- for(let u of shaders)u.separate={value:1};
+ for(let u of shaders){u.separate={value:1};u.headHeight={value:0}}
  buildSchools();buildTreasures(glints);
 }
 function draw3D(){
  camera.left=-vw/2;camera.right=vw/2;camera.top=vh/2;camera.bottom=-vh/2;camera.position.set(cx,-cy,1300);camera.updateProjectionMatrix();
- for(let u of shaders){u.clock.value=t;u.live.value=still?0:1;u.eye.value.set(cx,cy);u.lean.value=lean;u.separate.value=layered?1:0}
+ for(let u of shaders){u.clock.value=t;u.live.value=still?0:1;u.eye.value.set(cx,cy);u.lean.value=lean+headX;u.headHeight.value=headY;u.separate.value=layered?1:0}
  for(let a of backdrops)a.m.material.uniforms.paint.value=still?a.raw:a.alive;
  for(let a of animals){a.m.visible=!still;let [x,y,r]=pose(a),[px,py]=drift(a.x+a.w/2+x,a.y+a.h/2+y,a.kind===1?.66:a.depth);a.m.position.set(px,-py,120);a.m.rotation.z=r}
  moveSchools();placeTreasures();renderer.render(scene,camera);
@@ -787,16 +818,16 @@ function buildTreasures(glints){
 function anchors(o){
  const dx=o.cx-cx,dy=o.cy-cy;
  const m=o.depth-.5;
- return [o.cx+m*(dx*.114+lean),o.cy+m*dy*.043]
+ return [o.cx+m*parallaxX(dx),o.cy+m*parallaxY(dy)]
 }
 function placeTreasures(){
  for(let [id,o] of treasures.entries()){
   let [px,py]=anchors(o),age=t-o.hit,selected=detail===id;
-  let cameraLook=(cx-o.cx+(id===2?min(675,max(0,vw*.5-245)):0))/960-lean/158;
-  let glance=selected?gazeX*.64+.17*sin((t-o.focus)*.87):0;
+  let cameraLook=(o.cx-cx-(id===2?min(675,max(0,vw*.5-245)):0))/800+(lean+headX)/165;
+  let glance=selected?-gazeX*.64+.14*sin((t-o.focus)*.87):0;
   let view=clamp(cameraLook+glance,-1,1);
   let yaw=view*[.108,.105,.035][id];
-  let lift=clamp((cy-o.cy)/740+(selected?gazeY*.59:0),-1,1)*[.055,.045,.019][id];
+  let lift=clamp((o.cy-cy)/650+headY/52-(selected?gazeY*.59:0),-1,1)*[.055,.045,.019][id];
   let pulse=id===2?smooth(age/.32)*(1.-smooth((age-.94)/2.36)):id===1?smooth(age/1.85):smooth(age/.21)*(1-smooth(age/1.21));
   o.x=px+view*[2,-3,1.5][id];o.y=py+lift*13;
   if(o.ground){
@@ -871,7 +902,7 @@ function detailUI(){
  }
  $('layers').onclick=setLayers;
  c.addEventListener('pointermove',e=>{
-  if(detail!==-1&&!points.size&&e.pointerType!=='touch'){lookX=clamp(2*e.clientX/w-1,-1,1);lookY=clamp(2*e.clientY/h-1,-1,1)}
+  if(!points.size&&e.pointerType!=='touch'&&!quietView){lookX=clamp(2*e.clientX/w-1,-1,1);lookY=clamp(2*e.clientY/h-1,-1,1)}
  });
  c.addEventListener('pointerleave',()=>{lookX=lookY=0});
  addEventListener('keydown',e=>{
@@ -920,9 +951,9 @@ function update(now){
  let dt=min(.06,(now-last)*.001);last=now;if(!still)t+=dt;
  cameraTrip(now,dt);
  if(!points.size){
- if(walk){let edge=dir===1?W-vw/2-cx:cx-vw/2;cx+=dir*(18+54*smooth(edge/165))*dt;if(edge<.45)dir*=-1}
+ if(walk){let edge=dir===1?W-vw/2-cx:cx-vw/2;cx+=dir*.6*(18+54*smooth(edge/165))*dt;if(edge<.45)dir*=-1}
  else if(abs(speed)>.5){change(cx+speed*dt,cy);speed*=exp(-dt*5.6)}}
- lean*=exp(-dt*4.2);bound();
+ lean*=exp(-dt*4.2);bound();updateView(dt);
  let v=clamp((cx-vw/2)/max(1,W-vw));$('pos').value=v*1000;$('pos').style.setProperty('--pc',v*100+'%');$('label').textContent=Math.round(zoom*100)+'%';
  if(fallback)draw2D();else draw3D();particles(dt);requestAnimationFrame(update)
 }
