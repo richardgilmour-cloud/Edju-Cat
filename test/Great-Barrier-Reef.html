@@ -423,9 +423,9 @@ let pivot=true,slideCamera,turnCamera,frameLens=null;
 function turning(){return pivot&&!still&&!fallback}
 function reefLens(u=cx,v=cy,span=vw){
  const off=u-W*.5,side=Math.sign(off),eye=W*.5+748*Math.tanh(off*.61/748);
- // Fit a 12 degree end angle to the visible width. Allow less turn
+ // Fit a 16 degree end angle to the visible width. Allow less turn
  // when a very wide viewport already contains most of the panorama.
- const limit=PI/15,edge=(W-span)*.5;
+ const limit=16*PI/180,edge=(W-span)*.5;
  const travel=edge-748*Math.tanh(edge*.61/748);
  const radius=(travel-span*.5*(1/cos(limit)-1))/Math.tan(limit);
  const d=max(radius,span*.68,1800,4640*smooth((span-2700)/1550));
