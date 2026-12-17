@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T23:16:54.043Z",
+  "generatedAt": "2026-12-17T23:30:01.397Z",
   "packs": {
     "ocean-compass-en": {
-      "archiveBytes": 805928814,
-      "downloadUrl": "https://dlc.edjucat.com/modules/ocean-compass/ocean-compass-en-v1.1.22.zip",
+      "archiveBytes": 805928607,
+      "downloadUrl": "https://dlc.edjucat.com/modules/ocean-compass/ocean-compass-en-v1.1.23.zip",
       "fileCount": 908,
       "language": "en",
-      "md5": "ee9f75222283064cd82f165877ed44e9",
-      "minimumAppVersion": "1.0.35",
+      "md5": "b0a8ad0fdad040d09d4107faa7fe35e7",
+      "minimumAppVersion": "1.0.34",
       "moduleId": "ocean-compass",
       "packId": "ocean-compass-en",
-      "sha256": "43d19008e72d6e9f31dee6e7e464c53c55203b9684450df3c290b2965f836810",
-      "unpackedBytes": 805553858,
-      "version": "1.1.22"
+      "sha256": "0d9efd12c8381961ef8213c9b81661cf5ecf09517b34405184836c0f2d8298f2",
+      "unpackedBytes": 805553651,
+      "version": "1.1.23"
     },
     "jurassic-rescue-en": {
       "archiveBytes": 789236886,
