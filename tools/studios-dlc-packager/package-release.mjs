@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 import archiver from 'archiver';
+import { checkSize, optimiseAssets } from './optimise.mjs';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 const requiredEnvironment = [
@@ -212,7 +213,6 @@ try {
     content: { moduleRoot: 'module', moduleDefinition: 'module/module.json' }
   };
   await writeFile(path.join(packRoot, 'pack.json'), `${JSON.stringify(contract, null, 2)}\n`);
-  await writeFile(path.join(packRoot, 'module', 'module.json'), `${JSON.stringify(moduleDefinition, null, 2)}\n`);
 
   let completed = 0;
   for (const runtimeAsset of moduleDefinition.assets) {
@@ -231,6 +231,9 @@ try {
     }
   }
 
+  await optimiseAssets(moduleDefinition, relative => safePath(packRoot, relative));
+  await writeFile(path.join(packRoot, 'module', 'module.json'), `${JSON.stringify(moduleDefinition, null, 2)}\n`);
+  const runtimeByPath = new Map(moduleDefinition.assets.map(asset => [asset.path, asset]));
   const payloadPaths = ['pack.json', 'module/module.json', ...moduleDefinition.assets.map((asset) => asset.path)]
     .sort((a, b) => a.localeCompare(b, 'en'));
   const manifestFiles = [];
@@ -239,6 +242,11 @@ try {
     const absolute = safePath(packRoot, relativePath);
     const fileStat = await stat(absolute);
     const sha256 = await hashFile(absolute, 'sha256');
+    const asset = runtimeByPath.get(relativePath);
+    if ((asset?.sha256 && asset.sha256.toLowerCase() !== sha256) ||
+        (asset?.byteSize != null && asset.byteSize !== fileStat.size)) {
+      throw new Error(`Invalid final asset metadata: ${relativePath}`);
+    }
     manifestFiles.push({ path: relativePath, bytes: fileStat.size, sha256 });
     unpackedBytes += fileStat.size;
   }
@@ -254,6 +262,7 @@ try {
   const archivePath = path.join(workRoot, archiveName);
   await createZip(packRoot, archivePath, [...payloadPaths, 'manifest.json']);
   const archiveStat = await stat(archivePath);
+  checkSize(contract.moduleId, archiveStat.size);
   const [sha256, md5] = await Promise.all([hashFile(archivePath, 'sha256'), hashFile(archivePath, 'md5')]);
   const packageKey = `modules/${contract.moduleId}/${archiveName}`;
   await s3.send(new PutObjectCommand({
