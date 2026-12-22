@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T19:52:05.063Z",
+  "generatedAt": "2026-12-22T20:40:43.483Z",
   "packs": {
     "ocean-compass-en": {
       "archiveBytes": 806303015,
@@ -16,17 +16,17 @@
       "version": "1.1.26"
     },
     "jurassic-rescue-en": {
-      "archiveBytes": 938505417,
-      "downloadUrl": "https://dlc.edjucat.com/modules/jurassic-rescue/jurassic-rescue-en-v0.1.20.zip",
-      "fileCount": 886,
+      "archiveBytes": 932096078,
+      "downloadUrl": "https://dlc.edjucat.com/modules/jurassic-rescue/jurassic-rescue-en-v0.1.21.zip",
+      "fileCount": 892,
       "language": "en",
-      "md5": "98b0be7b85639da9ee45425c69d97cd9",
-      "minimumAppVersion": "1.0.35",
+      "md5": "084d751042b279e6b6772019100375fb",
+      "minimumAppVersion": "1.0.36",
       "moduleId": "jurassic-rescue",
       "packId": "jurassic-rescue-en",
-      "sha256": "c76daf012b9eb532df75ed6a6ffb8310c21e0aff09a08e3ca53d9de706a1f163",
-      "unpackedBytes": 938159345,
-      "version": "0.1.20"
+      "sha256": "be983b84635a7a9c2316ca26d9cca85c8ed17f29a56a1d1a9419d12ee99fcbed",
+      "unpackedBytes": 931747642,
+      "version": "0.1.21"
     },
     "congo-quest-en": {
       "archiveBytes": 707583331,
